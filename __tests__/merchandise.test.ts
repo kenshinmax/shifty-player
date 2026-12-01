@@ -3,6 +3,7 @@ import {
   MERCHANDISE_CATALOG,
   buildMerchandiseOrder,
   computeRegistrationTotalCents,
+  cartFromSearch,
   computeSwagCents,
   parseCart,
   parseCartFromMetadata,
@@ -76,5 +77,22 @@ describe("merchandise cart", () => {
         },
       ],
     });
+  });
+});
+
+describe("cartFromSearch", () => {
+  const encode = (value: unknown) => `?cart=${encodeURIComponent(JSON.stringify(value))}`;
+
+  it("reads a valid cart from the query string", () => {
+    expect(cartFromSearch(encode([{ skuId: "tshirt", size: "YM", quantity: 2 }]))).toEqual([
+      { skuId: "tshirt", size: "YM", quantity: 2 },
+    ]);
+  });
+
+  it("returns an empty cart for missing, malformed or invalid input", () => {
+    expect(cartFromSearch("")).toEqual([]);
+    expect(cartFromSearch("?cart=%7Bnope")).toEqual([]);
+    expect(cartFromSearch(encode([{ skuId: "hoodie", size: "YM", quantity: 1 }]))).toEqual([]);
+    expect(cartFromSearch(encode("not an array"))).toEqual([]);
   });
 });

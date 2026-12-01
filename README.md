@@ -86,6 +86,10 @@ Registration data is now stored per organization, so existing databases need a o
 4. Confirm the printed report shows `legacyPlayersRemaining: 0`. If not, rerun it; reruns are safe.
 5. Deploy the new version.
 
+## Registration chat agent
+
+A LangChain agent can help parents choose a program, clinic weeks and gear. It is off unless `CHAT_AGENT_ENABLED=true`, only recommends (checkout is unchanged), and sends the model nothing but each child's grade and level. Use Ollama locally and Anthropic when deployed. See [Chat agent](docs/deploy-digitalocean.md#chat-agent-optional) and `.env.example`.
+
 ## Stripe payments (test mode)
 
 Parent clinic checkout uses [Stripe Payment Element](https://docs.stripe.com/payments/payment-element) when keys are configured. Without `STRIPE_SECRET_KEY`, the app keeps a **demo card form** so local/CI Playwright tests keep working.

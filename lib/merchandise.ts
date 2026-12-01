@@ -112,6 +112,18 @@ export function parseCart(value: unknown): CartLine[] | { error: string } {
   return lines;
 }
 
+/** Reads a prefilled cart from a `?cart=` query string; anything invalid is ignored. */
+export function cartFromSearch(search: string): CartLine[] {
+  const raw = new URLSearchParams(search).get("cart");
+  if (!raw) return [];
+  try {
+    const parsed = parseCart(JSON.parse(raw));
+    return "error" in parsed ? [] : parsed;
+  } catch {
+    return [];
+  }
+}
+
 export function validateCart(cart: CartLine[]): string | null {
   const parsed = parseCart(cart);
   if ("error" in parsed) return parsed.error;

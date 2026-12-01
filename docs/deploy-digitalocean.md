@@ -68,6 +68,39 @@ secrets under the app's environment variables:
 3. `GET /api/payments/<paymentIntentId>/status` reaches `enrolled`.
 4. Runtime Logs show requests and no startup error.
 
+## Chat agent (optional)
+
+The registration helper (`lib/chat-agent`) is off by default, so the deploy works
+without it. It only recommends: parents confirm and pay through the normal
+checkout, and no Stripe or enrollment code changes.
+
+**Local testing with Ollama** (free, no key, no data leaves your machine):
+
+1. Install Ollama and run `ollama pull llama3.1` (the model must support tool
+   calling; `qwen2.5` is an alternative).
+2. In `.env.local`: `CHAT_AGENT_ENABLED=true` and `CHAT_AGENT_PROVIDER=ollama`.
+   From the dev container also set `OLLAMA_BASE_URL=http://host.docker.internal:11434`.
+3. Sign in as a parent and open the register page. Small local models follow
+   tools less reliably; the server validates every proposal regardless.
+
+**Enable on DigitalOcean** (Anthropic; Ollama cannot run on this plan):
+
+1. Set a monthly **spend limit** in the Anthropic console first.
+2. Set the `ANTHROPIC_API_KEY` secret, change `CHAT_AGENT_ENABLED` to `true`,
+   and redeploy. Cost is model usage only; the App Platform plan is unchanged.
+3. Keep one instance: the rate limiter (20 messages per parent per hour,
+   `CHAT_AGENT_MAX_PER_HOUR`) is in memory.
+
+**Privacy:** the model sees only each child's grade and level (as `child_1`,
+`child_2`), never names, emails or ids; emails and phone numbers typed into the
+chat are redacted before they reach the model; messages are not stored or
+logged. Names typed into the chat are not detected, so the chat shows a notice
+asking parents not to enter them. Before real families use it, review
+Anthropic's data terms and name the provider in your privacy policy (children's
+data rules such as COPPA may apply).
+
+**Disable quickly:** set `CHAT_AGENT_ENABLED=false`.
+
 ## Troubleshooting
 
 - **Deploy fails at startup with "MONGODB_URI is required"**: the secret is

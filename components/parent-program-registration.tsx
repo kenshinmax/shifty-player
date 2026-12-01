@@ -20,6 +20,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useAuth } from "@/components/auth-provider";
+import { RegistrationAssistant } from "@/components/registration-assistant";
 import { useOrgHref } from "@/components/org-provider";
 import { useRegistration } from "@/components/registration-provider";
 import {
@@ -143,6 +144,8 @@ export function ParentProgramRegistration({
     "space-y-2 rounded-xl border border-border bg-surface-muted p-4";
 
   return (
+    <div className="space-y-6">
+    <RegistrationAssistant />
     <Card
       data-testid="parent-program-registration"
       className="bg-background pt-0 shadow-sm"
@@ -392,5 +395,6 @@ export function ParentProgramRegistration({
         ) : null}
       </CardContent>
     </Card>
+    </div>
   );
 }

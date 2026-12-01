@@ -9,7 +9,7 @@ import {
 } from "@stripe/react-stripe-js";
 import { loadStripe, type Stripe } from "@stripe/stripe-js";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -42,6 +42,7 @@ import {
 import {
   MERCHANDISE_CATALOG,
   MERCHANDISE_SIZES,
+  cartFromSearch,
   computeRegistrationTotalCents,
   computeSwagCents,
   getMerchandiseItem,
@@ -776,7 +777,10 @@ export function RegistrationReview() {
 
   const [paymentMessage, setPaymentMessage] = useState<string | null>(null);
   const [isPaid, setIsPaid] = useState(false);
-  const [cart, setCart] = useState<CartLine[]>([]);
+  const searchParams = useSearchParams();
+  const [cart, setCart] = useState<CartLine[]>(() =>
+    cartFromSearch(searchParams.toString()),
+  );
 
   const player = useMemo(
     () => state.players.find((entry) => entry.id === playerId),
