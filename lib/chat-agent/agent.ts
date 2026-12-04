@@ -132,9 +132,17 @@ export async function runRegistrationAgent(input: {
     systemPrompt: SYSTEM_PROMPT,
   });
   try {
+    // LangSmith tracing is switched on by LANGSMITH_* env vars; these labels
+    // only make runs easy to find. Never put message contents in metadata.
+    const { provider, model } = getChatAgentConfig();
     const result = await agent.invoke(
       { messages: input.messages },
-      { recursionLimit: RECURSION_LIMIT },
+      {
+        recursionLimit: RECURSION_LIMIT,
+        runName: "registration-agent",
+        tags: ["registration-chat", provider],
+        metadata: { provider, model },
+      },
     );
     const last = result.messages[result.messages.length - 1];
     return { reply: replyText(last?.content).trim(), proposal };

@@ -79,7 +79,15 @@ export async function POST(
       context: buildAgentContext(state, state.players),
     });
     return NextResponse.json(result);
-  } catch {
+  } catch (error) {
+    // Server log only: error name and code, never the message (it can carry
+    // keys, URLs or chat text). The response never echoes provider errors.
+    const cause = (error as { cause?: { code?: unknown } })?.cause;
+    console.error("assistant: agent failed", {
+      provider: getChatAgentConfig().provider,
+      name: error instanceof Error ? error.name : typeof error,
+      code: typeof cause?.code === "string" ? cause.code : undefined,
+    });
     // Never echo provider errors: they can carry keys or internal detail.
     return NextResponse.json(
       { error: "The assistant is unavailable right now. You can register manually below." },
