@@ -9,6 +9,10 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  ParentFormsChecklist,
+  type ChecklistItem,
+} from "@/components/parent-forms-checklist";
 import { getClinicsForProgram, formatClinicLabel } from "@/lib/programs";
 import type { Player, Program, Session } from "@/lib/types";
 
@@ -16,6 +20,9 @@ type ParentChildrenOverviewProps = {
   childrenPlayers: Player[];
   programs: Program[];
   sessions: Session[];
+  /** This org's forms checklist items (all children); optional. */
+  formItems?: ChecklistItem[];
+  onFormsChanged?: () => void;
 };
 
 function initials(name: string): string {
@@ -49,6 +56,8 @@ export function ParentChildrenOverview({
   childrenPlayers: children,
   programs,
   sessions,
+  formItems = [],
+  onFormsChanged = () => undefined,
 }: ParentChildrenOverviewProps) {
   if (children.length === 0) return null;
 
@@ -105,6 +114,10 @@ export function ParentChildrenOverview({
                     ))}
                   </ul>
                 )}
+                <ParentFormsChecklist
+                  items={formItems.filter((entry) => entry.childId === child.id)}
+                  onChanged={onFormsChanged}
+                />
               </CardContent>
             </Card>
           );

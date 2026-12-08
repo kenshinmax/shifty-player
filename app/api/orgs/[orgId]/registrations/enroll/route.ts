@@ -5,6 +5,7 @@ import {
   resolveViewer,
   signInRequired,
 } from "@/lib/api-viewer";
+import { ensureFormsChecklist } from "@/lib/forms/checklist";
 import { enrollPaidInDb, getStateForViewer } from "@/lib/db/registration-repository";
 import {
   buildMerchandiseOrder,
@@ -92,5 +93,6 @@ export async function POST(
   if ("error" in result) {
     return NextResponse.json({ error: result.error }, { status: 400 });
   }
+  await ensureFormsChecklist(orgId);
   return NextResponse.json({ state: await getStateForViewer(orgId, viewer) });
 }

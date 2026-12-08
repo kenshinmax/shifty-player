@@ -101,6 +101,15 @@ data rules such as COPPA may apply).
 
 **Disable quickly:** set `CHAT_AGENT_ENABLED=false`.
 
+## Forms checklist (PDF uploads)
+
+Parents upload required forms (e.g. medical forms) to a private S3 bucket. Off
+by default (`FORMS_ENABLED=false`). Before enabling, create the bucket, KMS key
+and IAM user from [forms-aws-setup.md](forms-aws-setup.md), set the
+`FORMS_S3_BUCKET`, `FORMS_S3_KMS_KEY_ID`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`
+and `AWS_SECRET_ACCESS_KEY` values, run its staging checklist, then set
+`FORMS_ENABLED` to `true`.
+
 ## Troubleshooting
 
 - **Deploy fails at startup with "MONGODB_URI is required"**: the secret is

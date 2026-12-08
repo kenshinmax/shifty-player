@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ActiveProgramsSection } from "@/components/active-programs-section";
 import { ParentChildrenOverview } from "@/components/parent-children-overview";
+import { FormsBanner, useParentForms } from "@/components/parent-forms-checklist";
 import { useAuth } from "@/components/auth-provider";
 import Link from "next/link";
 import type { OrgSummary } from "@/components/org-provider";
@@ -44,6 +45,7 @@ export default function AccountPage() {
   const { user, canViewPlayerDashboard } = useAuth();
   const [account, setAccount] = useState<AccountResponse | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const forms = useParentForms();
   const [selectedChildId, setHistoryChildId] = useState<string>("");
 
   const children = useMemo(() => account?.children ?? [], [account]);
@@ -119,6 +121,8 @@ export default function AccountPage() {
         </p>
       </header>
 
+      <FormsBanner items={forms.items} />
+
       <div className="space-y-8 rounded-3xl bg-canvas p-4 ring-1 ring-canvas-ring sm:p-6">
         {account.organizations.length === 0 ? (
           <section className="space-y-2" data-testid="account-empty">
@@ -156,6 +160,8 @@ export default function AccountPage() {
               childrenPlayers={state.players}
               programs={state.programs}
               sessions={state.sessions}
+              formItems={forms.items.filter((entry) => entry.orgId === organization.id)}
+              onFormsChanged={forms.reload}
             />
 
             <ActiveProgramsSection

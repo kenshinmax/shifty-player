@@ -11,7 +11,10 @@ export type CollectionName =
   | "processed_payments"
   | "payment_verifications"
   | "players"
-  | "players_legacy";
+  | "players_legacy"
+  | "formRequirements"
+  | "formSubmissions"
+  | "formAudit";
 
 export type FilterValue =
   | string
@@ -115,7 +118,14 @@ export function createMemoryStore(seed: MemorySeed = {}): DocStore {
   };
 }
 
-const ORG_SCOPED: CollectionName[] = ["programs", "sessions", "enrollments", "orders"];
+const ORG_SCOPED: CollectionName[] = [
+  "programs",
+  "sessions",
+  "enrollments",
+  "orders",
+  "formRequirements",
+  "formSubmissions",
+];
 const ALL_COLLECTIONS: CollectionName[] = [
   "organizations",
   "programs",
@@ -127,6 +137,9 @@ const ALL_COLLECTIONS: CollectionName[] = [
   "payment_verifications",
   "players",
   "players_legacy",
+  "formRequirements",
+  "formSubmissions",
+  "formAudit",
 ];
 
 /** Names the collection and index so a duplicate-key failure is actionable. */

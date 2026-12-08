@@ -1,5 +1,6 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDocStore } from "@/lib/db/doc-store";
+import * as formsRepository from "@/lib/db/forms-repository";
 import {
   enqueuePaymentVerification,
   getPaymentVerification,
@@ -22,6 +23,11 @@ import {
   processPaymentVerifications,
   type RetrievePaymentIntent,
 } from "@/lib/payment-verification";
+
+vi.mock("@/lib/db/forms-repository", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/db/forms-repository")>();
+  return { ...actual, ensureSubmissions: vi.fn(actual.ensureSubmissions) };
+});
 
 const PLAYER = "player-child-1";
 const PROGRAM = "program-summer-2026";
@@ -243,5 +249,48 @@ describe("payment verification worker", () => {
     expect(await retryPaymentVerification(intent.id)).toBe(false);
     await processPaymentVerifications(retrieveOk(intent));
     expect(await retryPaymentVerification(intent.id)).toBe(false);
+  });
+});
+
+describe("payment verification worker: forms checklist", () => {
+  beforeEach(async () => {
+    resetMemoryRegistrationDb(sampleData);
+    vi.stubEnv("FORMS_ENABLED", "true");
+    await formsRepository.createRequirement(DEFAULT_ORG_ID, { label: "Medical form" });
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
+
+  it("creates one pending submission for the new enrollment, once", async () => {
+    const intent = await makeIntent({ id: "pi_forms_1" });
+    await enqueue(intent.id);
+    await processPaymentVerifications(retrieveOk(intent));
+    const subs = await formsRepository.listSubmissionsForOrg(DEFAULT_ORG_ID);
+    expect(subs).toHaveLength(1);
+    expect(subs[0]).toMatchObject({ status: "pending", childId: PLAYER });
+    expect(await processPaymentVerifications(retrieveOk(intent))).toBe(0);
+    expect(await formsRepository.listSubmissionsForOrg(DEFAULT_ORG_ID)).toHaveLength(1);
+  });
+
+  it("still enrolls when checklist creation throws, and logs no names", async () => {
+    vi.mocked(formsRepository.ensureSubmissions).mockRejectedValueOnce(new Error("boom"));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const intent = await makeIntent({ id: "pi_forms_2" });
+    await enqueue(intent.id);
+    await processPaymentVerifications(retrieveOk(intent));
+    expect((await getPaymentVerification(intent.id))?.status).toBe("enrolled");
+    const logged = warn.mock.calls.map((c) => c.join(" ")).join("\n");
+    expect(logged).toContain("forms checklist creation failed");
+    expect(logged).not.toMatch(/Medical|player-child-1/);
+  });
+
+  it("creates nothing when the flag is off", async () => {
+    vi.stubEnv("FORMS_ENABLED", "false");
+    const intent = await makeIntent({ id: "pi_forms_3" });
+    await enqueue(intent.id);
+    await processPaymentVerifications(retrieveOk(intent));
+    expect(await formsRepository.listSubmissionsForOrg(DEFAULT_ORG_ID)).toHaveLength(0);
   });
 });

@@ -2,6 +2,7 @@ import {
   Building2,
   CalendarDays,
   ClipboardList,
+  FileCheck2,
   MessageSquare,
   Users,
   Wallet,
@@ -14,6 +15,7 @@ export type DashboardSection =
   | "programs"
   | "communications"
   | "rosters"
+  | "forms"
   | "organizations";
 
 export type DashboardNavItem = {
@@ -55,6 +57,12 @@ export const DASHBOARD_NAV: DashboardNavItem[] = [
     label: "Rosters",
     description: "Registered players and roster management.",
     icon: Users,
+  },
+  {
+    id: "forms",
+    label: "Forms",
+    description: "Medical and other forms uploaded by parents.",
+    icon: FileCheck2,
   },
   {
     id: "organizations",

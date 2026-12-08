@@ -65,3 +65,23 @@ services:
       - key: ANTHROPIC_API_KEY
         type: SECRET
         scope: RUN_TIME
+      # Post-registration forms (PDF uploads to a private S3 bucket). Off by
+      # default; see docs/forms-aws-setup.md before enabling.
+      - key: FORMS_ENABLED
+        value: "false"
+        scope: RUN_TIME
+      - key: FORMS_S3_BUCKET
+        scope: RUN_TIME
+        value: REPLACE_ME
+      - key: FORMS_S3_KMS_KEY_ID
+        scope: RUN_TIME
+        value: REPLACE_ME
+      - key: AWS_REGION
+        scope: RUN_TIME
+        value: us-east-1
+      - key: AWS_ACCESS_KEY_ID
+        type: SECRET
+        scope: RUN_TIME
+      - key: AWS_SECRET_ACCESS_KEY
+        type: SECRET
+        scope: RUN_TIME

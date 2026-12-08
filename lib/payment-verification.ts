@@ -1,3 +1,4 @@
+import { ensureFormsChecklist } from "@/lib/forms/checklist";
 import Stripe from "stripe";
 import { trace } from "@opentelemetry/api";
 import { getOrganizationById } from "@/lib/db/platform-repository";
@@ -145,6 +146,8 @@ async function processJob(
     await markFailed(job, enrolled.error);
     return;
   }
+
+  await ensureFormsChecklist(job.orgId);
 
   await updatePaymentVerification(job.paymentIntentId, {
     status: "verified",

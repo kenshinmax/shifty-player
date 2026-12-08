@@ -8,10 +8,12 @@ import { useAuth } from "@/components/auth-provider";
 import { FinancialsPlayersTable } from "@/components/financials-players-table";
 import { OrgSwitcher } from "@/components/org-switcher";
 import { PlayerFormDialog } from "@/components/player-form-dialog";
+import { AdminFormsReview } from "@/components/admin-forms-review";
 import { PlayersRosterGrid } from "@/components/players-roster-grid";
 import { RegistrationInsights } from "@/components/registration-insights";
 import { StatTile } from "@/components/stat-tile";
 import { useRegistration } from "@/components/registration-provider";
+import { useOptionalOrg } from "@/components/org-provider";
 import { useOrgAdminAccess } from "@/components/use-org-admin-access";
 import { Button } from "@/components/ui/button";
 import {
@@ -86,6 +88,7 @@ function NavButtons({
 export function AdminDashboard() {
   const { user, canEdit } = useAuth();
   const canViewDashboard = useOrgAdminAccess();
+  const currentOrg = useOptionalOrg();
   const platformAdmin = isPlatformAdmin(user);
   const {
     state,
@@ -440,6 +443,13 @@ export function AdminDashboard() {
                 onSendPaymentLink={sendPaymentLink}
               />
             </section>
+          ) : null}
+
+          {activeSection === "forms" && currentOrg ? (
+            <AdminFormsReview
+              orgId={currentOrg.id}
+              programs={state.programs.map((p) => ({ id: p.id, name: p.name }))}
+            />
           ) : null}
         </div>
       </div>

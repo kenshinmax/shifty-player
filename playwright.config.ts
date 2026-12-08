@@ -29,6 +29,9 @@ export default defineConfig({
       STRIPE_SECRET_KEY: "",
       NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: "",
       STRIPE_WEBHOOK_SECRET: "",
+      // Forms checklist on, with the in-memory storage (no AWS vars).
+      FORMS_ENABLED: "true",
+      FORMS_S3_BUCKET: "",
     },
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
