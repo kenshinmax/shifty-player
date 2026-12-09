@@ -66,12 +66,8 @@ function replyText(content: unknown): string {
   return "";
 }
 
-export async function runRegistrationAgent(input: {
-  messages: ChatMessage[];
-  context: AgentContext;
-  model?: BaseChatModel;
-}): Promise<{ reply: string; proposal: Proposal | null }> {
-  const { context } = input;
+/** Builds the agent graph; shared by the API route and the LangSmith Studio entry. */
+export function buildRegistrationAgent(context: AgentContext, model?: BaseChatModel) {
   let proposal: Proposal | null = null;
   const asText = (value: unknown) => JSON.stringify(value);
 
@@ -127,10 +123,19 @@ export async function runRegistrationAgent(input: {
   ];
 
   const agent = createAgent({
-    model: input.model ?? createChatModel(),
+    model: model ?? createChatModel(),
     tools,
     systemPrompt: SYSTEM_PROMPT,
   });
+  return { agent, getProposal: () => proposal };
+}
+
+export async function runRegistrationAgent(input: {
+  messages: ChatMessage[];
+  context: AgentContext;
+  model?: BaseChatModel;
+}): Promise<{ reply: string; proposal: Proposal | null }> {
+  const { agent, getProposal } = buildRegistrationAgent(input.context, input.model);
   try {
     // LangSmith tracing is switched on by LANGSMITH_* env vars; these labels
     // only make runs easy to find. Never put message contents in metadata.
@@ -145,8 +150,9 @@ export async function runRegistrationAgent(input: {
       },
     );
     const last = result.messages[result.messages.length - 1];
-    return { reply: replyText(last?.content).trim(), proposal };
+    return { reply: replyText(last?.content).trim(), proposal: getProposal() };
   } catch (error) {
+    const proposal = getProposal();
     // Step limit hit after a valid proposal: keep it rather than failing the turn.
     if (proposal && (error as { name?: string })?.name === "GraphRecursionError") {
       return { reply: STEP_LIMIT_REPLY, proposal };

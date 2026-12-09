@@ -1,0 +1,6 @@
+{
+  "node_version": "20",
+  "dependencies": ["."],
+  "graphs": { "agent": "./lib/chat-agent/studio.ts:agent" },
+  "env": ".env.local"
+}

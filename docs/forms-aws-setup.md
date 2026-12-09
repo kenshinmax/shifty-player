@@ -40,14 +40,23 @@ app's IAM user (step 4) `kms:GenerateDataKey` and `kms:Decrypt`.
       "Condition": { "Bool": { "aws:SecureTransport": "false" } }
     },
     {
-      "Sid": "DenyUnencryptedOrWrongKeyUploads",
+      "Sid": "DenyNonKmsUploads",
+      "Effect": "Deny",
+      "Principal": "*",
+      "Action": "s3:PutObject",
+      "Resource": "arn:aws:s3:::BUCKET/*",
+      "Condition": {
+        "StringNotEquals": { "s3:x-amz-server-side-encryption": "aws:kms" }
+      }
+    },
+    {
+      "Sid": "DenyWrongKmsKey",
       "Effect": "Deny",
       "Principal": "*",
       "Action": "s3:PutObject",
       "Resource": "arn:aws:s3:::BUCKET/*",
       "Condition": {
         "StringNotEquals": {
-          "s3:x-amz-server-side-encryption": "aws:kms",
           "s3:x-amz-server-side-encryption-aws-kms-key-id": "arn:aws:kms:REGION:ACCOUNT_ID:key/KMS_KEY_ID"
         }
       }
@@ -55,6 +64,21 @@ app's IAM user (step 4) `kms:GenerateDataKey` and `kms:Decrypt`.
   ]
 }
 ```
+
+Troubleshooting:
+
+- **"Policy has invalid resource"**: every `BUCKET` must be the exact name of the
+  bucket the policy is attached to (no `s3://`, no trailing `/`, no
+  placeholder text left). Both the bucket ARN and the `/*` ARN must use that name.
+- The two encryption rules are separate statements on purpose: conditions with
+  several keys in one `StringNotEquals` are ANDed, so a single combined
+  statement would only deny uploads that fail *both* checks.
+- `KMS_KEY_ID` is the key's UUID, not an alias; the ARN must be the full key ARN
+  (same region/account as the bucket).
+- Both deny rules require uploads to name the KMS key, so set
+  `FORMS_S3_KMS_KEY_ID` in the app to the **full key ARN** (the app sends the
+  value as-is, and the policy compares it to the ARN). With it unset, or set to
+  the bare key UUID, uploads are denied.
 
 ## 4. IAM user for the app
 

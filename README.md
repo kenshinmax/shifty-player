@@ -90,6 +90,17 @@ Registration data is now stored per organization, so existing databases need a o
 
 A LangChain agent can help parents choose a program, clinic weeks and gear. It is off unless `CHAT_AGENT_ENABLED=true`, only recommends (checkout is unchanged), and sends the model nothing but each child's grade and level. Use Ollama locally and Anthropic when deployed. See [Chat agent](docs/deploy-digitalocean.md#chat-agent-optional) and `.env.example`.
 
+### Debugging with LangSmith Studio
+
+[Studio](https://docs.langchain.com/oss/javascript/langchain/studio) runs the agent in the browser so you can watch each model and tool call, edit the prompt and replay from any step.
+
+1. Add `LANGSMITH_API_KEY` and `LANGSMITH_TRACING=true` to `.env.local` (free LangSmith account). Set `CHAT_AGENT_PROVIDER=ollama` to run it against a local model.
+2. Run `npx @langchain/langgraph-cli dev` (Node 20). It opens Studio against `http://localhost:2024`.
+
+[`langgraph.json`](langgraph.json) points Studio at [`lib/chat-agent/studio.ts`](lib/chat-agent/studio.ts), which builds the real agent (`buildRegistrationAgent` in `agent.ts`) over a made-up parent, child and program fixture, so no real player data is sent. Edit the fixture there to test other scenarios. `.langgraph_api/` is the local server state and is git-ignored.
+
+Setting `LANGSMITH_TRACING=true` on the running app also traces real requests (grade and level plus the parent's chat text), so leave it off in production unless you intend that.
+
 ## Stripe payments (test mode)
 
 Parent clinic checkout uses [Stripe Payment Element](https://docs.stripe.com/payments/payment-element) when keys are configured. Without `STRIPE_SECRET_KEY`, the app keeps a **demo card form** so local/CI Playwright tests keep working.
