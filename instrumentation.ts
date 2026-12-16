@@ -17,3 +17,16 @@ export async function register() {
   );
   startPaymentVerificationWorker();
 }
+
+/** Logs unhandled route/render errors: path and error type only, never the message. */
+export async function onRequestError(
+  error: unknown,
+  request: { path: string; method: string },
+) {
+  const { errorFields, logger } = await import("@/lib/logger");
+  logger.error("request failed", {
+    "http.method": request.method,
+    path: request.path.split("?")[0],
+    ...errorFields(error),
+  });
+}

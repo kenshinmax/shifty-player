@@ -1,3 +1,4 @@
+import { errorFields, logger } from "@/lib/logger";
 import type { AppState } from "@/lib/types";
 
 /**
@@ -118,14 +119,14 @@ async function hubspotRequest(
     });
     if (!response.ok) {
       const error = `HubSpot ${path} failed (${response.status}): ${await response.text()}`;
-      console.error(error);
+      logger.error("HubSpot request failed", { path, status: response.status });
       return { ok: false, error };
     }
     const text = await response.text();
     return { ok: true, body: text ? JSON.parse(text) : null };
   } catch (err) {
     const error = `HubSpot ${path} failed: ${err instanceof Error ? err.message : String(err)}`;
-    console.error(error);
+    logger.error("HubSpot request failed", { path, ...errorFields(err) });
     return { ok: false, error };
   }
 }
@@ -232,7 +233,7 @@ export async function upsertHubSpotDeal(
   const dealId = firstResultId(upserted.body);
   if (!dealId) {
     const error = "HubSpot deal upsert returned no deal id.";
-    console.error(error);
+    logger.error(error);
     return { ok: false, error };
   }
 

@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger";
 import { ensureSubmissions } from "@/lib/db/forms-repository";
 import { isFormsEnabled } from "@/lib/forms/storage";
 
@@ -10,6 +11,6 @@ export async function ensureFormsChecklist(orgId: string): Promise<void> {
   try {
     await ensureSubmissions(orgId);
   } catch {
-    console.warn("Payment verification: forms checklist creation failed.");
+    logger.warn("Payment verification: forms checklist creation failed.");
   }
 }

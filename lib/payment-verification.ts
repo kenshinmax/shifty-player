@@ -1,3 +1,4 @@
+import { errorFields, logger } from "@/lib/logger";
 import { ensureFormsChecklist } from "@/lib/forms/checklist";
 import Stripe from "stripe";
 import { trace } from "@opentelemetry/api";
@@ -51,6 +52,11 @@ async function markFailed(
   job: PaymentVerification,
   error: string,
 ): Promise<void> {
+  logger.error("Payment verification failed.", {
+    orgId: job.orgId,
+    paymentIntentId: job.paymentIntentId,
+    attempts: job.attempts,
+  });
   await updatePaymentVerification(job.paymentIntentId, {
     status: "failed",
     lastError: error,
@@ -67,6 +73,11 @@ async function scheduleRetry(
     await markFailed(job, `${error} (after ${attempts} attempts)`);
     return;
   }
+  logger.warn("Payment verification will retry.", {
+    orgId: job.orgId,
+    paymentIntentId: job.paymentIntentId,
+    attempts,
+  });
   await updatePaymentVerification(job.paymentIntentId, {
     status: "pending",
     attempts,
@@ -86,9 +97,10 @@ async function processJob(
 ): Promise<void> {
   const org = await getOrganizationById(job.orgId);
   if (!org) {
-    console.warn(
-      `Payment verification: organization ${job.orgId} not found; ${job.paymentIntentId} not enrolled.`,
-    );
+    logger.warn("Payment verification: organization not found; not enrolled.", {
+      orgId: job.orgId,
+      paymentIntentId: job.paymentIntentId,
+    });
     await markFailed(job, `Organization ${job.orgId} not found.`);
     return;
   }
@@ -165,13 +177,17 @@ async function processJob(
       job.programId,
       job.paymentIntentId,
     ).catch((error) => {
-      console.warn(
-        `Payment verification: HubSpot sync failed for ${job.paymentIntentId}:`,
-        error,
-      );
+      logger.warn("Payment verification: HubSpot sync failed.", {
+        paymentIntentId: job.paymentIntentId,
+        ...errorFields(error),
+      });
     });
   }
 
+  logger.info("Payment verified and player enrolled.", {
+    orgId: job.orgId,
+    paymentIntentId: job.paymentIntentId,
+  });
   await updatePaymentVerification(job.paymentIntentId, {
     status: "enrolled",
   });
@@ -237,7 +253,7 @@ export function startPaymentVerificationWorker(): void {
 
   const tick = () => {
     void processPaymentVerifications().catch((error) => {
-      console.warn("Payment verification worker tick failed:", error);
+      logger.warn("Payment verification worker tick failed.", errorFields(error));
     });
   };
 

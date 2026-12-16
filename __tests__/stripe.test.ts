@@ -289,6 +289,7 @@ describe("stripe webhook", () => {
     expect(res.status).toBe(200);
     await processPaymentVerifications(async () => intent);
     expect(await getDocStore().count("enrollments", { childId: PLAYER })).toBe(0);
+    await new Promise((resolve) => setImmediate(resolve)); // winston writes on the next tick
     expect(warn).toHaveBeenCalled();
     warn.mockRestore();
   });

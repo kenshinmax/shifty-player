@@ -125,6 +125,8 @@ Paid enrollments still increment Prometheus series via `/api/metrics/events` (an
 
 ## Metrics (Prometheus / Grafana)
 
+Application logs use winston (`lib/logger.ts`): they print to the console and, when OpenTelemetry is enabled, are also shipped to the collector over OTLP/HTTP (use the collector's HTTP port, 4318, with `OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf`). Every `/api/*` call is logged by `proxy.ts`. Never log request bodies, names, emails or whole error objects; use `errorFields()`. See the [logging design](docs/superpowers/specs/2026-12-11-winston-otel-logging-design.md).
+
 For the OpenTelemetry → collector → Splunk Enterprise pipeline, see the
 [collector and staging validation runbook](observability/otel-splunk-runbook.md).
 It includes the gateway template, guarded disposable-staging browser command,

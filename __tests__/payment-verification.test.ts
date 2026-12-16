@@ -281,6 +281,7 @@ describe("payment verification worker: forms checklist", () => {
     await enqueue(intent.id);
     await processPaymentVerifications(retrieveOk(intent));
     expect((await getPaymentVerification(intent.id))?.status).toBe("enrolled");
+    await new Promise((resolve) => setImmediate(resolve)); // winston writes on the next tick
     const logged = warn.mock.calls.map((c) => c.join(" ")).join("\n");
     expect(logged).toContain("forms checklist creation failed");
     expect(logged).not.toMatch(/Medical|player-child-1/);

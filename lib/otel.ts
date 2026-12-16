@@ -10,6 +10,7 @@
  */
 import type { Attributes, Span } from "@opentelemetry/api";
 import type { ReadableSpan, SpanProcessor } from "@opentelemetry/sdk-trace";
+import type { LogRecordProcessor, SdkLogRecord } from "@opentelemetry/sdk-logs";
 import { metrics as otelMetrics, type Counter } from "@opentelemetry/api";
 import type { MetricsEventType } from "@/lib/metrics-client";
 
@@ -71,6 +72,41 @@ export class SanitizingSpanProcessor implements SpanProcessor {
     for (const event of span.events) scrubAttributes(event.attributes);
     for (const link of span.links) scrubAttributes(link.attributes);
     if (span.status.message) span.status.message = REDACTED;
+  }
+
+  forceFlush(): Promise<void> {
+    return Promise.resolve();
+  }
+
+  shutdown(): Promise<void> {
+    return Promise.resolve();
+  }
+}
+
+/** Log attributes the app sets on purpose; everything else is redacted. */
+const SAFE_LOG_ATTRIBUTE_KEYS = new Set([
+  "service", "http.method", "http.route", "path", "orgId", "provider",
+  "paymentIntentId", "attempts", "status", "error_type", "error_code",
+  "trace_id", "span_id", "trace_flags",
+]);
+const MAX_LOG_BODY = 1000;
+
+/**
+ * Keeps log records that leave the app free of customer data: only reviewed
+ * attributes keep their values and long bodies are truncated. Runs before the
+ * export processors (console output is unaffected).
+ */
+export class SanitizingLogRecordProcessor implements LogRecordProcessor {
+  onEmit(logRecord: SdkLogRecord): void {
+    const attributes = logRecord.attributes;
+    for (const key of Object.keys(attributes)) {
+      if (!SAFE_LOG_ATTRIBUTE_KEYS.has(key)) {
+        logRecord.setAttribute(key, REDACTED);
+      }
+    }
+    if (typeof logRecord.body === "string" && logRecord.body.length > MAX_LOG_BODY) {
+      logRecord.setBody(logRecord.body.slice(0, MAX_LOG_BODY));
+    }
   }
 
   forceFlush(): Promise<void> {
@@ -182,10 +218,12 @@ export async function startOtel(): Promise<void> {
   try {
     // Dynamic imports: the distribution (and its native bindings) is never
     // loaded when telemetry is disabled.
-    const [{ start }, { defaultSpanProcessorFactory }] = await Promise.all([
-      import("@splunk/otel"),
-      import("@splunk/otel/lib/tracing/options"),
-    ]);
+    const [{ start }, { defaultSpanProcessorFactory }, { defaultLogRecordProcessorFactory }] =
+      await Promise.all([
+        import("@splunk/otel"),
+        import("@splunk/otel/lib/tracing/options"),
+        import("@splunk/otel/lib/logging/index.js"),
+      ]);
 
     start({
       tracing: {
@@ -201,7 +239,15 @@ export async function startOtel(): Promise<void> {
       },
       metrics: true,
       profiling: false,
-      logging: false,
+      // winston logs (lib/logger.ts) are shipped over OTLP/HTTP, so point
+      // OTEL_EXPORTER_OTLP_LOGS_ENDPOINT at the collector's HTTP port.
+      logging: {
+        logRecordProcessorFactory: (options) => {
+          const defaults = defaultLogRecordProcessorFactory(options);
+          const defaultList = Array.isArray(defaults) ? defaults : [defaults];
+          return [new SanitizingLogRecordProcessor(), ...defaultList];
+        },
+      },
       opamp: false,
       secureapp: false,
     });

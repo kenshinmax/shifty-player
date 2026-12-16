@@ -5,8 +5,9 @@ const nextConfig: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR || ".next",
   allowedDevOrigins: ["127.0.0.1", "localhost"],
   // Native/optional bindings and deep requires in @splunk/otel must stay a
-  // runtime require, not be bundled by the server build.
-  serverExternalPackages: ["@splunk/otel"],
+  // runtime require, not be bundled by the server build. winston must stay
+  // external too so the OTel winston instrumentation can patch it (log shipping).
+  serverExternalPackages: ["@splunk/otel", "winston"],
   // Pre-multi-org URLs live on under the default organization.
   async redirects() {
     return [
